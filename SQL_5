@@ -1,0 +1,12 @@
+-- 1. Tạo bảng lưu trữ và cache lời khuyên từ Trợ lý ảo AI
+CREATE TABLE AI_Insights (
+    insight_id INT IDENTITY(1,1) PRIMARY KEY, -- Khóa chính, tự động tăng
+    user_id INT NOT NULL,                     -- Mã người dùng
+    report_month INT NOT NULL,                -- Tháng báo cáo
+    report_year INT NOT NULL,                 -- Năm báo cáo
+    ai_advice NVARCHAR(MAX) NOT NULL,         -- Chuỗi văn bản phân tích dài từ AI
+    created_at DATETIME DEFAULT GETDATE(),    -- Thời điểm tạo lời khuyên (mặc định hiện tại)
+    
+    -- Ràng buộc UNIQUE để mỗi người dùng chỉ có tối đa 1 bản cache báo cáo trong 1 tháng
+    CONSTRAINT UC_User_Month_Year UNIQUE (user_id, report_month, report_year)
+);
