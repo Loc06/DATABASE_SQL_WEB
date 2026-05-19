@@ -1,0 +1,9 @@
+-- Tạo bảng ChatHistory để lưu trữ lịch sử đối thoại giữa người dùng và AI
+CREATE TABLE ChatHistory (
+    id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL,
+    role VARCHAR(50) NOT NULL, -- 'user' hoặc 'assistant' (OpenAI quy chuẩn role AI là assistant)
+    content NVARCHAR(MAX) NOT NULL,
+    created_at DATETIME DEFAULT GETDATE(),
+    FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE CASCADE
+);
