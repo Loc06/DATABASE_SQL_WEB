@@ -1,0 +1,74 @@
+-- Chuyển sang sử dụng cơ sở dữ liệu ExpenseManagement
+USE ExpenseManagement;
+GO
+
+-- Xóa bảng nếu đã tồn tại để tránh lỗi biên dịch (thứ tự xóa khóa ngoại trước)
+DROP TABLE IF EXISTS Savings;
+DROP TABLE IF EXISTS Debts;
+DROP TABLE IF EXISTS Goals;
+GO
+
+-- =========================================================================
+-- 1. BẢNG SỔ TIẾT KIỆM (Savings)
+-- =========================================================================
+CREATE TABLE Savings (
+    saving_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL,
+    name NVARCHAR(150) NOT NULL,                           -- Tên sổ tiết kiệm (Ví dụ: Tiết kiệm mua nhà)
+    deposit_amount DECIMAL(18,2) NOT NULL,                 -- Số tiền gửi ban đầu
+    interest_rate DECIMAL(5,2) NOT NULL,                   -- Lãi suất năm (%, ví dụ: 5.50%)
+    term_months INT NOT NULL,                              -- Kỳ hạn (tháng, ví dụ: 6, 12, 0 nếu không kỳ hạn)
+    start_date DATE NOT NULL,                              -- Ngày bắt đầu gửi
+    status NVARCHAR(50) NOT NULL DEFAULT N'Đang gửi',      -- Trạng thái: N'Đang gửi', N'Đã tất toán'
+    
+    CONSTRAINT CHK_Savings_Deposit CHECK (deposit_amount > 0),
+    CONSTRAINT CHK_Savings_Rate CHECK (interest_rate >= 0),
+    CONSTRAINT CHK_Savings_Term CHECK (term_months >= 0),
+    CONSTRAINT CHK_Savings_Status CHECK (status IN (N'Đang gửi', N'Đã tất toán')),
+    CONSTRAINT FK_User_Savings FOREIGN KEY (user_id) 
+        REFERENCES Users(user_id) ON DELETE CASCADE
+);
+GO
+
+-- =========================================================================
+-- 2. BẢNG KHOẢN NỢ (Debts)
+-- =========================================================================
+CREATE TABLE Debts (
+    debt_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL,
+    debtor_creditor_name NVARCHAR(150) NOT NULL,          -- Tên của chủ nợ hoặc người đi vay
+    type NVARCHAR(50) NOT NULL,                            -- Loại nợ: N'Đi vay' (User nợ họ), N'Cho vay' (Họ nợ User)
+    amount DECIMAL(18,2) NOT NULL,                         -- Số tiền nợ gốc
+    start_date DATE NOT NULL,                              -- Ngày phát sinh khoản nợ
+    due_date DATE NULL,                                    -- Hạn trả nợ (có thể NULL)
+    status NVARCHAR(50) NOT NULL DEFAULT N'Chưa trả',      -- Trạng thái: N'Chưa trả', N'Đã trả', N'Trả một phần'
+    note NVARCHAR(255) NULL,                               -- Ghi chú chi tiết
+    
+    CONSTRAINT CHK_Debts_Amount CHECK (amount > 0),
+    CONSTRAINT CHK_Debts_Type CHECK (type IN (N'Đi vay', N'Cho vay')),
+    CONSTRAINT CHK_Debts_Status CHECK (status IN (N'Chưa trả', N'Đã trả', N'Trả một phần')),
+    CONSTRAINT FK_User_Debts FOREIGN KEY (user_id) 
+        REFERENCES Users(user_id) ON DELETE CASCADE
+);
+GO
+
+-- =========================================================================
+-- 3. BẢNG MỤC TIÊU TÀI CHÍNH (Goals)
+-- =========================================================================
+CREATE TABLE Goals (
+    goal_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL,
+    name NVARCHAR(150) NOT NULL,                           -- Tên mục tiêu (Ví dụ: Mua laptop mới)
+    target_amount DECIMAL(18,2) NOT NULL,                  -- Số tiền mục tiêu cần đạt
+    current_amount DECIMAL(18,2) NOT NULL DEFAULT 0,       -- Số tiền hiện có đã tích lũy
+    deadline DATE NOT NULL,                                -- Thời hạn hoàn thành mục tiêu
+    status NVARCHAR(50) NOT NULL DEFAULT N'Đang thực hiện', -- Trạng thái: N'Đang thực hiện', N'Đã hoàn thành', N'Trễ hạn'
+    
+    CONSTRAINT CHK_Goals_Target CHECK (target_amount > 0),
+    CONSTRAINT CHK_Goals_Current CHECK (current_amount >= 0),
+    CONSTRAINT CHK_Goals_Progress CHECK (current_amount <= target_amount),
+    CONSTRAINT CHK_Goals_Status CHECK (status IN (N'Đang thực hiện', N'Đã hoàn thành', N'Trễ hạn')),
+    CONSTRAINT FK_User_Goals FOREIGN KEY (user_id) 
+        REFERENCES Users(user_id) ON DELETE CASCADE
+);
+GO
