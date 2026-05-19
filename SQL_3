@@ -1,0 +1,51 @@
+-- ==============================================================
+-- GIAI ĐOẠN 1: BẢNG NGÂN SÁCH ĐỊNH KỲ (BUDGETS)
+-- Sử dụng cho tính năng đặt hạn mức chi tiêu hàng tháng
+-- ==============================================================
+
+USE ExpenseManagement;
+GO
+
+-- Xóa bảng nếu đã tồn tại để tránh lỗi khi chạy lại script
+DROP TABLE IF EXISTS Budgets;
+GO
+
+CREATE TABLE Budgets (
+    budget_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL,
+    category_id INT NOT NULL,
+    amount_limit DECIMAL(18,2) NOT NULL,
+    month INT NOT NULL,
+    year INT NOT NULL,
+
+    -- Ràng buộc dữ liệu cơ bản
+    CONSTRAINT CHK_Budget_Amount CHECK (amount_limit > 0),
+    CONSTRAINT CHK_Budget_Month CHECK (month >= 1 AND month <= 12),
+    CONSTRAINT CHK_Budget_Year CHECK (year >= 2000),
+
+    -- Ràng buộc duy nhất: Mỗi người dùng chỉ có 1 ngân sách cho 1 danh mục trong 1 tháng cụ thể
+    CONSTRAINT UQ_User_Category_Month UNIQUE (user_id, category_id, month, year),
+
+    -- Ràng buộc Khóa ngoại (Foreign Key)
+    CONSTRAINT FK_User_Budget FOREIGN KEY (user_id)
+        REFERENCES Users(user_id)
+        ON DELETE CASCADE, -- Xóa user thì xóa luôn ngân sách của họ
+
+    CONSTRAINT FK_Category_Budget FOREIGN KEY (category_id)
+        REFERENCES Categories(category_id)
+        ON DELETE CASCADE -- Xóa danh mục thì xóa luôn ngân sách liên quan
+);
+GO
+
+-- Chèn dữ liệu mẫu (Mock data) để test tính năng
+-- Giả sử Hiếu (user_id = 1) đặt ngân sách tháng 4/2026:
+-- Ăn uống (category_id = 3): 3,000,000 VND
+-- Sinh hoạt (category_id = 4): 2,000,000 VND
+-- Mua sắm (category_id = 5): 1,500,000 VND
+INSERT INTO Budgets (user_id, category_id, amount_limit, month, year) VALUES 
+(1, 3, 3000000, 4, 2026),
+(1, 4, 2000000, 4, 2026),
+(1, 5, 1500000, 4, 2026);
+GO
+
+SELECT * FROM Budgets;
